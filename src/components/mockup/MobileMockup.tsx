@@ -3,9 +3,9 @@
 import {
   motion,
   AnimatePresence,
-  useMotionValue,
   useTransform,
   useSpring,
+  MotionValue,
 } from "framer-motion";
 import {
   Plus,
@@ -27,166 +27,233 @@ import {
   Play,
   SkipBack,
   SkipForward,
+  Orbit,
+  Globe,
+  Binary,
+  Terminal,
 } from "lucide-react";
 import Image from "next/image";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 
 interface MockupProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
   lang: "vi" | "en";
+  mouseX: MotionValue<number>;
+  mouseY: MotionValue<number>;
+}
+
+interface TabContent {
+  title: string;
+  desc: string;
+}
+
+interface Translations {
+  [key: string]: {
+    [key: string]: TabContent;
+  };
 }
 
 export default function MobileMockup({
   activeTab,
   setActiveTab,
   lang,
+  mouseX,
+  mouseY,
 }: MockupProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
 
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
   const [isIslandExpanded, setIsIslandExpanded] = useState(false);
 
+  // STABLE RANDOM VALUES (Memoized once at mount to prevent flickering)
+  const nebulaStats = useMemo(
+    () =>
+      Array.from({ length: 6 }).map((_, i) => ({
+        top: `${15 * i}%`,
+        left: `${(i * 15) % 80}%`,
+        duration: 10 + i * 5,
+        delay: i * 0.5,
+        distX: Math.random() * 200 - 100,
+        distY: Math.random() * 200 - 100,
+      })),
+    []
+  );
+
+  const pixelStats = useMemo(
+    () =>
+      Array.from({ length: 40 }).map((_, i) => ({
+        top: `${Math.random() * 100}%`,
+        left: `${Math.random() * 100}%`,
+        duration: 8 + Math.random() * 15,
+        delay: i * 0.2,
+        distX: Math.random() * 300 - 150,
+        distY: Math.random() * 300 - 150,
+      })),
+    []
+  );
+
   const springConfig = { stiffness: 100, damping: 30 };
   const rotateX = useSpring(
-    useTransform(y, [-400, 400], [25, -25]),
+    useTransform(mouseY, [-1, 1], [15, -15]),
     springConfig
   );
   const rotateY = useSpring(
-    useTransform(x, [-400, 400], [-25, 25]),
+    useTransform(mouseX, [-1, 1], [-15, 15]),
     springConfig
   );
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-    x.set(e.clientX - centerX);
-    y.set(e.clientY - centerY);
-  };
-
-  const handleMouseLeave = () => {
-    x.set(0);
-    y.set(0);
-  };
-
-  const t = {
+  const t: Translations = {
     vi: {
-      home: { title: "TRANG CHỦ", desc: "KHÁM PHÁ MA TRẬN" },
-      search: { title: "TRUY XUẤT", desc: "TÌM KIẾM DỮ LIỆU" },
-      chat: { title: "KẾT NỐI", desc: "MÃ HÓA NEURAL" },
-      profile: { title: "DANH TÍNH", desc: "HỒ SƠ CÁ NHÂN" },
+      home: { title: "UNIVERSAL", desc: "TRUY XUẤT MA TRẬN DỮ LIỆU" },
+      search: { title: "RETRIEVAL", desc: "TÌM KIẾM NEURAL NODES" },
+      chat: { title: "SYNC_LINK", desc: "MÃ HÓA ĐA TẦNG TUYỆT ĐỐI" },
+      profile: { title: "IDENTITY", desc: "DANH TÍNH KỸ THUẬT SỐ" },
     },
     en: {
-      home: { title: "UNIVERSE", desc: "CORE FEED ACTIVE" },
-      search: { title: "RETRIEVE", desc: "DATA MINING" },
-      chat: { title: "NEURAL", desc: "ENCRYPTED SYNC" },
-      profile: { title: "ENTITY", desc: "USER PROFILE" },
+      home: { title: "UNIVERSAL", desc: "RETRIEVING MATRIX FEED" },
+      search: { title: "RETRIEVAL", desc: "MINING NEURAL NODES" },
+      chat: { title: "SYNC_LINK", desc: "MULTI-LAYER ENCRYPTION" },
+      profile: { title: "IDENTITY", desc: "DIGITAL IDENTITY PROFILE" },
     },
-  }[lang];
+  };
+
+  const currentTab = t[lang][activeTab] || t[lang]["home"];
 
   return (
     <div
       ref={containerRef}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      className="relative perspective-3000 w-full max-w-[700px] flex items-center justify-center p-32"
+      className="relative w-full max-w-[700px] flex items-center justify-center p-32"
     >
-      {/* 1. Holographic Atmospheric Orbs */}
+      {/* 1. LAYER ONE: ATMOSPHERIC NEBULA (X100) */}
       <div className="absolute inset-0 pointer-events-none -z-10">
-        {[1, 2, 3, 4].map((i) => (
+        <div className="light-leak opacity-20" />
+        {nebulaStats.map((p, i) => (
           <motion.div
-            key={`orb-${i}`}
+            key={`mockup-nebula-stable-${i}`}
             animate={{
-              x: [0, Math.random() * 100 - 50, 0],
-              y: [0, Math.random() * 100 - 50, 0],
-              opacity: [0.1, 0.4, 0.1],
-              scale: [1, 1.5, 1],
+              x: [0, p.distX, 0],
+              y: [0, p.distY, 0],
+              opacity: [0.05, 0.2, 0.05],
+              scale: [1, 2, 1],
             }}
-            transition={{ duration: 5 + i * 2, repeat: Infinity }}
-            className="absolute w-64 h-64 blur-[100px] rounded-full bg-primary/20"
-            style={{ top: `${20 * i}%`, left: `${15 * i}%` }}
+            transition={{
+              duration: p.duration,
+              repeat: Infinity,
+              delay: p.delay,
+            }}
+            className="absolute w-80 h-80 blur-[150px] rounded-full bg-primary/20 will-change-transform"
+            style={{ top: p.top, left: p.left }}
           />
         ))}
       </div>
 
-      {/* 2. Floating Futuristic HUD Elements */}
+      {/* 2. LAYER TWO: HOLOGRAPHIC FLOATING MODULES (X100) */}
       <AnimatePresence>
         <motion.div
-          key="floating-biometic"
-          initial={{ opacity: 0, x: -300 }}
-          animate={{ opacity: 1, x: -180, y: [0, 40, 0], z: 400 }}
-          transition={{ y: { duration: 6, repeat: Infinity } }}
-          className="absolute top-20 left-0 glass-card p-8 flex flex-col items-center gap-5 z-50 border-primary/40 w-64 shadow-glow-primary pointer-events-none"
+          key="floating-biometic-x100"
+          initial={{ opacity: 0, x: -400, z: -200 }}
+          animate={{ opacity: 1, x: -280, y: [0, 60, 0], z: 500, rotateY: 20 }}
+          transition={{
+            y: { duration: 8, repeat: Infinity, ease: "easeInOut" },
+            duration: 1,
+          }}
+          className="absolute top-20 left-0 glass-card p-10 flex flex-col items-center gap-6 z-50 border-primary/40 w-72 shadow-glow-primary pointer-events-none overflow-hidden"
         >
-          <div className="w-20 h-20 rounded-full border-2 border-primary/20 flex items-center justify-center relative">
-            <Fingerprint className="text-primary animate-pulse" size={40} />
+          <div className="absolute inset-0 bg-primary/5 -z-10 animate-pulse" />
+          <div className="w-24 h-24 rounded-full border-4 border-primary/20 flex items-center justify-center relative bg-background/50">
+            <Fingerprint
+              className="text-primary animate-pulse shadow-glow-primary"
+              size={60}
+            />
             <motion.div
               animate={{ rotate: 360 }}
-              transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
-              className="absolute inset-0 border-t-2 border-primary rounded-full"
+              transition={{ duration: 5, repeat: Infinity, ease: "linear" }}
+              className="absolute inset-[-10px] border-t-4 border-primary rounded-full shadow-glow-primary"
             />
           </div>
-          <div className="text-center">
-            <div className="text-[12px] font-black uppercase tracking-[0.5em] text-primary">
-              Identity Secure
+          <div className="text-center space-y-2">
+            <div className="text-[14px] font-black uppercase tracking-[0.5em] text-primary">
+              Identity_Secure
             </div>
-            <div className="text-xs font-bold opacity-40">
-              Scanning Neural Key...
+            <div className="text-xs font-black opacity-40 uppercase tracking-widest">
+              Neural_Key_Verified
             </div>
+          </div>
+          <div className="w-full h-1 bg-primary/10 rounded-full overflow-hidden">
+            <motion.div
+              animate={{ x: ["-100%", "100%"] }}
+              transition={{ duration: 2, repeat: Infinity }}
+              className="h-full w-1/2 bg-primary"
+            />
           </div>
         </motion.div>
 
         <motion.div
-          key="floating-wave"
-          initial={{ opacity: 0, x: 300 }}
-          animate={{ opacity: 1, x: 200, y: [-40, 0, -40], z: 500 }}
-          transition={{ y: { duration: 5, repeat: Infinity } }}
-          className="absolute bottom-40 right-0 glass-card p-8 z-50 border-accent/40 w-64 flex flex-col items-center gap-6 pointer-events-none overflow-hidden"
+          key="floating-wave-x100"
+          initial={{ opacity: 0, x: 400, z: -200 }}
+          animate={{
+            opacity: 1,
+            x: 280,
+            y: [-60, 0, -60],
+            z: 600,
+            rotateY: -20,
+          }}
+          transition={{
+            y: { duration: 7, repeat: Infinity, ease: "easeInOut" },
+            duration: 1,
+          }}
+          className="absolute bottom-40 right-0 glass-card p-10 z-50 border-accent/40 w-72 flex flex-col items-center gap-10 pointer-events-none overflow-hidden"
         >
-          <div className="flex items-end gap-1 h-12">
-            {[...Array(8)].map((_, i) => (
+          <div className="flex items-end gap-1.5 h-20">
+            {[...Array(12)].map((_, i) => (
               <motion.div
-                key={i}
-                animate={{ height: isMusicPlaying ? [10, 40, 10] : 10 }}
-                transition={{ duration: 0.5 + i * 0.1, repeat: Infinity }}
-                className="w-1.5 bg-accent rounded-full"
+                key={`vibe-x-${i}`}
+                animate={{ height: isMusicPlaying ? [15, 60, 15] : 15 }}
+                transition={{ duration: 0.4 + i * 0.05, repeat: Infinity }}
+                className="w-2 bg-accent rounded-full shadow-glow-primary"
               />
             ))}
           </div>
-          <div className="text-center">
-            <span className="text-[12px] font-black uppercase tracking-[0.4em] text-accent">
-              Frequency
+          <div className="text-center space-y-2">
+            <span className="text-[14px] font-black uppercase tracking-[0.5em] text-accent">
+              Frequency_Pulse
             </span>
-            <div className="text-2xl font-black font-heading text-glow">
-              914.2 MHZ
+            <div className="text-4xl font-black font-heading text-glow italic">
+              108.4_GHZ
             </div>
+          </div>
+          <div className="w-full flex justify-between opacity-20">
+            <Radio size={20} />
+            <Activity size={20} />
           </div>
         </motion.div>
       </AnimatePresence>
 
-      {/* 3. Main Device Body */}
+      {/* 3. LAYER THREE: TITAN DEVICE BODY (X100) */}
       <motion.div
         style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
         animate={{
-          y: [-25, 25, -25],
-          rotateZ: [-2, 2, -2],
+          y: [-30, 30, -30],
+          rotateZ: [-3, 3, -3],
         }}
         transition={{
-          y: { duration: 10, repeat: Infinity, ease: "easeInOut" },
-          rotateZ: { duration: 18, repeat: Infinity, ease: "easeInOut" },
+          y: { duration: 12, repeat: Infinity, ease: "easeInOut" },
+          rotateZ: { duration: 20, repeat: Infinity, ease: "easeInOut" },
         }}
-        className="relative w-[380px] h-[780px] bg-background border-[16px] border-foreground/95 dark:border-white/10 rounded-[80px] shadow-[0_120px_250px_-50px_rgba(0,0,0,0.6)] dark:shadow-[0_120px_250px_-50px_rgba(0,0,0,1)] overflow-hidden flex flex-col z-10 scale-110"
+        className="relative w-[420px] h-[860px] bg-background border-20 border-foreground/95 dark:border-white/10 rounded-[100px] shadow-[0_150px_350px_-50px_rgba(0,0,0,0.8)] dark:shadow-[0_150px_350px_-50px_rgba(0,0,0,1)] overflow-hidden flex flex-col z-10 scale-110"
       >
+        {/* Dynamic Reflection Reflection */}
         <motion.div
-          style={{ x, y, opacity: 0.3 }}
-          className="absolute -inset-x-full -inset-y-full bg-linear-to-br from-white/60 via-transparent to-transparent pointer-events-none z-60 skew-x-12 mix-blend-overlay"
+          style={{
+            x: useTransform(mouseX, [-1, 1], [-100, 100]),
+            y: useTransform(mouseY, [-1, 1], [-100, 100]),
+            opacity: 0.4,
+          }}
+          className="absolute -inset-x-full -inset-y-full bg-linear-to-br from-white/40 via-transparent to-transparent pointer-events-none z-60 skew-x-12 mix-blend-plus-lighter"
         />
 
-        {/* INTERACTIVE NEURAL DYNAMIC ISLAND */}
+        {/* NEURAL DYNAMIC ISLAND (X100) */}
         <motion.div
           onClick={(e) => {
             e.stopPropagation();
@@ -194,103 +261,118 @@ export default function MobileMockup({
             if (!isMusicPlaying && !isIslandExpanded) setIsMusicPlaying(true);
           }}
           layout
-          initial={{ width: 160, height: 40 }}
+          initial={{ width: 180, height: 44 }}
           animate={{
-            width: isIslandExpanded ? 320 : 160,
-            height: isIslandExpanded ? 80 : 40,
-            y: isIslandExpanded ? 10 : 0,
+            width: isIslandExpanded ? 360 : 180,
+            height: isIslandExpanded ? 100 : 44,
+            y: isIslandExpanded ? 15 : 0,
           }}
-          transition={{ type: "spring", stiffness: 200, damping: 20 }}
-          className="absolute top-2 left-1/2 -translate-x-1/2 bg-black rounded-[28px] z-70 flex items-center justify-between px-5 cursor-pointer border border-white/5 overflow-hidden"
+          transition={{ type: "spring", stiffness: 250, damping: 25 }}
+          className="absolute top-3 left-1/2 -translate-x-1/2 bg-black rounded-[32px] z-70 flex items-center justify-between px-6 cursor-pointer border border-white/10 overflow-hidden shadow-2xl"
         >
           {!isIslandExpanded ? (
             <>
-              <div className="flex gap-2">
+              <div className="flex gap-2.5">
                 <div
-                  className={`w-1.5 h-1.5 rounded-full ${
+                  className={`w-2 h-2 rounded-full ${
                     isMusicPlaying ? "bg-primary" : "bg-green-500"
-                  } animate-pulse`}
+                  } animate-pulse shadow-glow-primary`}
                 />
-                <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse delay-75" />
+                <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse delay-75 shadow-glow-primary" />
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-4">
                 {isMusicPlaying && (
-                  <div className="flex items-end gap-0.5 h-3">
-                    {[...Array(3)].map((_, i) => (
+                  <div className="flex items-end gap-1 h-4">
+                    {[...Array(5)].map((_, i) => (
                       <motion.div
-                        key={i}
-                        animate={{ height: [2, 10, 2] }}
+                        key={`island-vibe-x-${i}`}
+                        animate={{ height: [4, 16, 4] }}
                         transition={{
-                          duration: 0.5 + i * 0.1,
+                          duration: 0.4 + i * 0.1,
                           repeat: Infinity,
                         }}
-                        className="w-0.5 bg-primary"
+                        className="w-1 bg-primary rounded-full"
                       />
                     ))}
                   </div>
                 )}
-                <Radio size={12} className="text-white/40 animate-pulse" />
-                <div className="w-3 h-3 rounded-full bg-blue-600 shadow-[0_0_20px_#3b82f6]" />
+                <Terminal size={14} className="text-white/40 animate-pulse" />
+                <div className="w-4 h-4 rounded-full bg-blue-600 shadow-[0_0_20px_#3b82f6]" />
               </div>
             </>
           ) : (
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="w-full h-full flex items-center justify-between gap-4 py-2"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="w-full h-full flex items-center justify-between gap-6 py-4"
             >
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-linear-to-br from-primary to-accent rounded-xl flex items-center justify-center text-white shadow-glow-primary">
-                  <Music size={24} />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-[10px] font-black text-white leading-none">
-                    NEURAL BEATS
+              <div className="flex items-center gap-6">
+                <motion.div
+                  animate={{ rotate: 360 }}
+                  transition={{
+                    duration: 10,
+                    repeat: Infinity,
+                    ease: "linear",
+                  }}
+                  className="w-16 h-16 bg-linear-to-br from-primary via-accent to-primary rounded-2xl flex items-center justify-center text-white shadow-glow-primary"
+                >
+                  <Music size={32} />
+                </motion.div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[12px] font-black text-white leading-none uppercase tracking-widest">
+                    NEURAL_CORE_STREAM_v4
                   </span>
-                  <span className="text-[8px] font-bold text-white/40 uppercase tracking-widest">
-                    LOKITO ENGINE v10
+                  <span className="text-[10px] font-bold text-white/40 uppercase tracking-[0.4em]">
+                    REALTIME_KERNEL_OS
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-6">
                 <SkipBack
-                  size={18}
-                  className="text-white/60 hover:text-white transition-colors"
+                  size={24}
+                  className="text-white/60 hover:text-white transition-colors cursor-pointer"
                 />
-                <div
+                <motion.div
+                  whileHover={{ scale: 1.1 }}
+                  whileTap={{ scale: 0.9 }}
                   onClick={(e) => {
                     e.stopPropagation();
                     setIsMusicPlaying(!isMusicPlaying);
                   }}
-                  className="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-white/20 transition-colors"
+                  className="w-12 h-12 bg-white rounded-full flex items-center justify-center hover:bg-white/90 transition-colors shadow-2xl"
                 >
                   {isMusicPlaying ? (
-                    <Pause size={20} className="text-white" />
+                    <Pause size={24} className="text-black" />
                   ) : (
-                    <Play size={20} className="text-white ml-1" />
+                    <Play size={24} className="text-black ml-1" />
                   )}
-                </div>
+                </motion.div>
                 <SkipForward
-                  size={18}
-                  className="text-white/60 hover:text-white transition-colors"
+                  size={24}
+                  className="text-white/60 hover:text-white transition-colors cursor-pointer"
                 />
               </div>
             </motion.div>
           )}
         </motion.div>
 
-        {/* OS INTERFACE */}
+        {/* 4. LAYER FOUR: NEURAL OS INTERFACE (X100) */}
         <div className="flex-1 flex flex-col h-full bg-background relative overflow-hidden">
+          {/* Internal Background Neural Grid */}
+          <div className="absolute inset-0 opacity-[0.03] pointer-events-none">
+            <div className="absolute inset-0 bg-[linear-gradient(to_right,var(--foreground)_1px,transparent_1px),linear-gradient(to_bottom,var(--foreground)_1px,transparent_1px)] bg-size-[40px_40px]" />
+          </div>
+
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
               initial={{
                 opacity: 0,
-                filter: "blur(40px)",
-                scale: 0.6,
-                rotateX: 60,
-                translateZ: -300,
+                filter: "blur(60px)",
+                scale: 0.5,
+                rotateX: 90,
+                translateZ: -500,
               }}
               animate={{
                 opacity: 1,
@@ -301,72 +383,94 @@ export default function MobileMockup({
               }}
               exit={{
                 opacity: 0,
-                filter: "blur(40px)",
-                scale: 1.4,
-                rotateX: -60,
-                translateZ: 300,
+                filter: "blur(60px)",
+                scale: 1.5,
+                rotateX: -90,
+                translateZ: 500,
               }}
               transition={{
-                duration: 1,
+                duration: 1.2,
                 type: "spring",
-                damping: 15,
-                stiffness: 80,
+                damping: 18,
+                stiffness: 90,
               }}
-              className="flex-1 h-full flex flex-col pt-20 pb-28 px-8 overflow-y-auto scrollbar-hide perspective-2000"
+              className="flex-1 h-full flex flex-col pt-24 pb-32 px-10 overflow-y-auto scrollbar-hide perspective-2000"
             >
-              <div className="mb-14 space-y-2">
+              <div className="mb-20 space-y-4">
                 <motion.h2
-                  initial={{ x: -20, opacity: 0 }}
+                  initial={{ x: -50, opacity: 0 }}
                   animate={{ x: 0, opacity: 1 }}
-                  className="text-6xl font-black font-heading italic tracking-tighter leading-none text-foreground"
+                  className="text-7xl font-black font-heading italic tracking-tighter leading-none text-foreground uppercase"
                 >
-                  {t[activeTab].title}
+                  {currentTab.title}
                 </motion.h2>
-                <motion.p
-                  initial={{ x: -20, opacity: 0 }}
-                  animate={{ x: 0, opacity: 0.4 }}
-                  transition={{ delay: 0.1 }}
-                  className="text-[10px] font-black uppercase tracking-[0.5em] text-foreground"
-                >
-                  {t[activeTab].desc}
-                </motion.p>
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-1 bg-primary rounded-full shadow-glow-primary" />
+                  <motion.p
+                    initial={{ x: -20, opacity: 0 }}
+                    animate={{ x: 0, opacity: 0.4 }}
+                    transition={{ delay: 0.1 }}
+                    className="text-[12px] font-black uppercase tracking-[0.5em] text-foreground"
+                  >
+                    {currentTab.desc}
+                  </motion.p>
+                </div>
               </div>
 
               {activeTab === "home" && (
-                <div className="space-y-12">
+                <div className="space-y-16">
                   {[1, 2].map((i) => (
                     <motion.div
-                      key={`post-${i}`}
-                      whileHover={{ scale: 1.05, translateZ: 30 }}
-                      className="glass-card p-7 space-y-6 border-foreground/5 dark:border-white/5 shadow-3xl relative group preserve-3d"
+                      key={`post-x100-${i}`}
+                      whileHover={{ scale: 1.05, translateZ: 50 }}
+                      className="glass-card p-10 space-y-10 border-foreground/10 dark:border-white/10 shadow-3xl relative group preserve-3d bg-linear-to-br from-foreground/5 to-transparent"
                     >
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-5">
-                          <div className="w-14 h-14 rounded-2xl bg-linear-to-br from-primary to-accent p-0.5 shadow-glow-primary">
-                            <div className="w-full h-full bg-background rounded-[14px] flex items-center justify-center font-black text-foreground">
+                        <div className="flex items-center gap-6">
+                          <div className="w-16 h-16 rounded-[24px] bg-linear-to-br from-primary via-accent to-primary p-1 shadow-glow-primary group-hover:rotate-12 transition-transform">
+                            <div className="w-full h-full bg-background rounded-[20px] flex items-center justify-center font-black text-foreground text-xl">
                               L
                             </div>
                           </div>
-                          <div className="text-sm font-black italic text-foreground">
-                            NeuralNode_{i}
+                          <div className="flex flex-col">
+                            <span className="text-lg font-black italic text-foreground leading-none">
+                              NeuralNode_{i}
+                            </span>
+                            <span className="text-[10px] font-black uppercase opacity-20 tracking-widest mt-1">
+                              Verified_Identity
+                            </span>
                           </div>
                         </div>
-                        <Share2
-                          size={18}
-                          className="text-foreground opacity-20 hover:opacity-100 transition-opacity cursor-pointer"
-                        />
+                        <div className="flex gap-4 opacity-20 group-hover:opacity-100 transition-opacity">
+                          <Share2
+                            size={24}
+                            className="hover:text-primary transition-colors cursor-pointer"
+                          />
+                          <Activity size={24} />
+                        </div>
                       </div>
-                      <div className="aspect-square bg-foreground/5 dark:bg-white/5 rounded-[40px] overflow-hidden relative border border-white/5">
+                      <div className="aspect-square bg-foreground/5 dark:bg-white/5 rounded-[60px] overflow-hidden relative border-8 border-white/5 group-hover:border-primary/20 transition-all duration-700 shadow-2xl">
                         <Image
                           src="/hero.png"
                           alt="post"
                           fill
-                          className="object-cover group-hover:scale-110 transition-transform duration-2000"
+                          className="object-cover group-hover:scale-125 transition-transform duration-3000"
                         />
-                        <div className="absolute inset-0 bg-linear-to-t from-black/80 via-transparent to-transparent flex flex-col justify-end p-7">
-                          <p className="text-sm font-medium italic text-white/90 leading-snug">
-                            Visualizing the 2026 digital ecosystem.
-                            #FutureReality #Lokito
+                        <div className="absolute inset-0 bg-linear-to-t from-black via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity" />
+                        <div className="absolute inset-x-0 bottom-0 p-10 space-y-4">
+                          <div className="flex gap-2">
+                            {[...Array(3)].map((_, j) => (
+                              <div
+                                key={j}
+                                className="w-10 h-1 bg-primary rounded-full"
+                              />
+                            ))}
+                          </div>
+                          <p className="text-lg font-bold italic text-white/90 leading-tight tracking-tight">
+                            Architecting the 2026 digital ecosystem. <br />
+                            <span className="text-primary font-black">
+                              #NEURAL_REVOLUTION
+                            </span>
                           </p>
                         </div>
                       </div>
@@ -376,31 +480,40 @@ export default function MobileMockup({
               )}
 
               {activeTab === "search" && (
-                <div className="space-y-10 flex flex-col h-full">
-                  <div className="h-20 bg-foreground/5 dark:bg-white/5 border-4 border-primary/30 rounded-[32px] px-8 flex items-center gap-6 group focus-within:border-primary shadow-inner transition-all">
-                    <Search size={24} className="text-foreground opacity-40" />
-                    <span className="text-lg font-black opacity-30 italic capitalize text-foreground">
-                      Search...
+                <div className="space-y-16 flex flex-col h-full">
+                  <div className="h-24 bg-foreground/5 dark:bg-white/5 border-4 border-primary/40 rounded-[40px] px-10 flex items-center gap-8 group focus-within:border-primary shadow-2xl transition-all relative overflow-hidden">
+                    <div className="absolute inset-x-0 bottom-0 h-1 bg-primary/20 -translate-x-full group-hover:translate-x-0 transition-transform duration-1000" />
+                    <Search size={32} className="text-primary" />
+                    <span className="text-2xl font-black opacity-30 italic capitalize text-foreground tracking-tighter">
+                      SEARCH_DATABASE...
                     </span>
                   </div>
-                  <div className="flex-1 grid grid-cols-2 gap-5">
+                  <div className="flex-1 grid grid-cols-2 gap-10">
                     {[1, 2, 3, 4, 5, 6].map((i) => (
                       <motion.div
-                        key={`grid-${i}`}
-                        whileHover={{ y: -10, scale: 1.05, translateZ: 50 }}
-                        className="aspect-square glass-card rounded-[40px] border-foreground/5 dark:border-white/5 p-6 flex flex-col justify-end relative overflow-hidden group shadow-2xl transition-all"
+                        key={`grid-x100-${i}`}
+                        whileHover={{
+                          y: -15,
+                          scale: 1.1,
+                          translateZ: 100,
+                          rotateY: 10,
+                        }}
+                        className="aspect-square glass-card rounded-[50px] border-foreground/10 dark:border-white/10 p-8 flex flex-col justify-end relative overflow-hidden group shadow-3xl transition-all bg-linear-to-tr from-foreground/5 to-transparent"
                       >
-                        <div className="absolute inset-0 bg-linear-to-br from-primary/20 to-transparent group-hover:opacity-100 opacity-0 transition-opacity" />
-                        <Zap
-                          size={24}
-                          className="text-primary absolute top-6 right-6 opacity-0 group-hover:opacity-100 transition-all scale-0 group-hover:scale-100"
+                        <div className="absolute inset-0 bg-linear-to-br from-primary/30 to-transparent group-hover:opacity-100 opacity-0 transition-opacity duration-700" />
+                        <Binary
+                          size={40}
+                          className="text-primary absolute top-8 right-8 opacity-0 group-hover:opacity-100 transition-all scale-0 group-hover:scale-100 group-hover:rotate-12"
                         />
-                        <div className="relative z-10 space-y-2">
-                          <span className="text-[11px] font-black uppercase tracking-[0.3em] text-primary">
-                            ENTITY_0{i}
-                          </span>
-                          <div className="text-sm font-black italic text-foreground">
-                            Matrix Retrieval
+                        <div className="relative z-10 space-y-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-1 bg-primary rounded-full" />
+                            <span className="text-[12px] font-black uppercase tracking-[0.4em] text-primary">
+                              NODE_0{i}
+                            </span>
+                          </div>
+                          <div className="text-xl font-black italic text-foreground tracking-tight leading-none uppercase">
+                            RECAP_ENTITY
                           </div>
                         </div>
                       </motion.div>
@@ -410,146 +523,174 @@ export default function MobileMockup({
               )}
 
               {activeTab === "chat" && (
-                <div className="space-y-6">
+                <div className="space-y-10">
                   {[1, 2, 3, 4, 5, 6, 7].map((i) => (
                     <motion.div
-                      key={`chat-${i}`}
-                      whileHover={{ x: 15, scale: 1.02, translateZ: 40 }}
-                      className="flex items-center gap-6 p-6 glass rounded-[44px] border-foreground/5 dark:border-white/5 group relative overflow-hidden transition-all hover:bg-white/5"
+                      key={`chat-x100-${i}`}
+                      whileHover={{ x: 30, scale: 1.05, translateZ: 100 }}
+                      className="flex items-center gap-8 p-8 glass rounded-[60px] border-foreground/10 dark:border-white/10 group relative overflow-hidden transition-all hover:bg-foreground/[0.03] shadow-2xl"
                     >
-                      <div className="w-16 h-16 rounded-[24px] bg-linear-to-br from-primary to-accent flex items-center justify-center text-white font-black text-2xl shadow-xl">
+                      <div className="w-20 h-20 rounded-[30px] bg-linear-to-br from-primary via-accent to-primary flex items-center justify-center text-white font-black text-3xl shadow-glow-primary group-hover:rotate-12 transition-transform">
                         L
                       </div>
-                      <div className="flex-1 space-y-1">
-                        <div className="text-base font-black flex justify-between text-foreground">
+                      <div className="flex-1 space-y-2">
+                        <div className="text-xl font-black flex justify-between text-foreground italic tracking-tight uppercase leading-none">
                           NeuralMember_{i}
-                          <span className="text-[10px] opacity-30 font-black uppercase">
-                            SYNCED
-                          </span>
+                          <div className="flex gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+                            <span className="text-[10px] opacity-30 font-black uppercase tracking-widest mt-1">
+                              ONLINE
+                            </span>
+                          </div>
                         </div>
-                        <div className="text-xs opacity-40 font-medium italic truncate text-foreground">
-                          Deciphering neural pulse...
+                        <div className="text-sm opacity-40 font-bold italic truncate text-foreground tracking-tighter">
+                          INITIALIZING NEURAL BROADCAST PROTOCOL...
                         </div>
                       </div>
-                      <div className="w-4 h-4 rounded-full bg-primary shadow-glow-primary animate-pulse" />
+                      <div className="w-6 h-6 rounded-full bg-primary shadow-glow-primary animate-pulse" />
                     </motion.div>
                   ))}
                 </div>
               )}
 
               {activeTab === "profile" && (
-                <div className="space-y-16 text-center flex flex-col items-center">
-                  <div className="relative">
+                <div className="space-y-20 text-center flex flex-col items-center">
+                  <div className="relative group">
                     <motion.div
-                      animate={{ rotate: -360 }}
+                      animate={{ rotate: 360 }}
                       transition={{
-                        duration: 15,
+                        duration: 20,
                         repeat: Infinity,
                         ease: "linear",
                       }}
-                      className="absolute -inset-10 border-2 border-dashed border-primary/20 rounded-full"
+                      className="absolute -inset-14 border-4 border-dashed border-primary/20 rounded-full group-hover:border-primary transition-colors"
                     />
-                    <div className="w-48 h-48 rounded-[64px] bg-linear-to-br from-primary via-accent to-primary p-2 shadow-glow-primary hover:rotate-12 transition-transform duration-700">
-                      <div className="w-full h-full bg-background rounded-[60px] flex items-center justify-center font-black text-7xl italic text-foreground">
+                    <div className="w-56 h-56 rounded-[80px] bg-linear-to-br from-primary via-accent to-primary p-2 shadow-glow-primary hover:rotate-12 transition-transform duration-1000 cursor-pointer">
+                      <div className="w-full h-full bg-background rounded-[76px] flex items-center justify-center font-black text-8xl italic text-foreground select-none">
                         QT
                       </div>
                     </div>
                   </div>
-                  <div className="space-y-3">
-                    <h2 className="text-5xl font-black font-heading italic tracking-tighter text-foreground">
+                  <div className="space-y-6">
+                    <h2 className="text-7xl font-black font-heading italic tracking-tighter text-foreground uppercase leading-none text-glow">
                       Quang Thien
                     </h2>
-                    <span className="text-xs font-black opacity-30 uppercase tracking-[0.8em] bg-foreground/5 dark:bg-white/5 px-6 py-2 rounded-full border border-white/5 text-foreground">
-                      Neural Architect
-                    </span>
+                    <div className="flex items-center justify-center gap-6">
+                      <div className="w-12 h-px bg-primary opacity-20" />
+                      <span className="text-sm font-black opacity-40 uppercase tracking-[1em] bg-foreground/5 dark:bg-white/5 px-10 py-3 rounded-full border border-white/10 text-foreground">
+                        Neural_Lead
+                      </span>
+                      <div className="w-12 h-px bg-primary opacity-20" />
+                    </div>
                   </div>
-                  <div className="grid grid-cols-3 w-full gap-10 bg-foreground/5 dark:bg-white/5 p-10 rounded-[48px] border border-white/5 shadow-2xl">
+                  <div className="grid grid-cols-3 w-full gap-12 bg-foreground/5 dark:bg-white/5 p-12 rounded-[60px] border-4 border-white/5 shadow-3xl">
                     {["Rank", "Nexus", "Nodes"].map((label, i) => (
                       <div
-                        key={`stat-${i}`}
-                        className="space-y-3 group cursor-default"
+                        key={`profile-stat-x100-${i}`}
+                        className="space-y-4 group cursor-default"
                       >
-                        <div className="text-4xl font-black font-heading text-glow group-hover:scale-110 transition-transform tracking-tighter italic text-foreground">
+                        <div className="text-5xl font-black font-heading text-glow group-hover:scale-125 transition-transform tracking-tight italic text-foreground leading-none">
                           {[99, "2.4K", 156][i]}
                         </div>
-                        <div className="text-[10px] font-black uppercase opacity-40 tracking-widest text-foreground">
+                        <div className="text-[11px] font-black uppercase opacity-30 tracking-[0.4em] text-foreground">
                           {label}
                         </div>
                       </div>
                     ))}
                   </div>
                   <motion.button
-                    whileHover={{ scale: 1.05, translateY: -5 }}
+                    whileHover={{
+                      scale: 1.1,
+                      translateY: -10,
+                      boxShadow: "0 30px 60px -10px rgba(59, 130, 246, 0.5)",
+                    }}
                     whileTap={{ scale: 0.95 }}
-                    className="w-full btn-cinematic py-7 text-sm font-black tracking-[0.5em]"
+                    className="w-full btn-cinematic h-24 text-base font-black tracking-[1em] border-2 border-white/20"
                   >
-                    RE-ESTABLISH LINK
+                    LINK_START
                   </motion.button>
                 </div>
               )}
             </motion.div>
           </AnimatePresence>
 
-          {/* OS DOCK */}
-          <div className="absolute bottom-10 left-6 right-6 h-24 glass rounded-[48px] border-foreground/10 dark:border-white/10 flex items-center justify-around px-4 z-60 shadow-3xl">
+          {/* TITAN OS DOCK (X100) */}
+          <div className="absolute bottom-12 left-8 right-8 h-28 glass rounded-[60px] border-foreground/15 dark:border-white/15 flex items-center justify-around px-6 z-60 shadow-[0_40px_100px_-20px_rgba(0,0,0,0.4)]">
             {["home", "search", "chat", "profile"].map((id, i) => {
               const Icon = [HomeIcon, Search, MessageSquare, User][i];
               return (
                 <button
-                  key={`os-dock-${id}`}
+                  key={`os-dock-titan-${id}`}
                   onClick={() => setActiveTab(id)}
-                  className="relative p-7 group flex flex-col items-center justify-center"
+                  className="relative p-10 group flex flex-col items-center justify-center"
                 >
                   <AnimatePresence>
                     {activeTab === id && (
                       <motion.div
-                        layoutId="dock-glow"
+                        layoutId="dock-glow-titan"
                         initial={{ scale: 0, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         exit={{ scale: 0, opacity: 0 }}
-                        className="absolute inset-0 bg-primary/25 blur-2xl rounded-full -z-10"
+                        className="absolute inset-0 bg-primary/30 blur-2xl rounded-full -z-10"
                       />
                     )}
                   </AnimatePresence>
                   <Icon
-                    size={32}
+                    size={40}
+                    strokeWidth={activeTab === id ? 2.5 : 1.5}
                     className={
                       activeTab === id
-                        ? "text-primary shadow-glow-primary scale-125"
-                        : "text-foreground/30 dark:text-white/30 group-hover:text-primary transition-all"
+                        ? "text-primary shadow-glow-primary scale-150 transition-all duration-700"
+                        : "text-foreground/30 dark:text-white/30 group-hover:text-primary transition-all group-hover:scale-110"
                     }
                   />
+                  {activeTab === id && (
+                    <motion.div
+                      layoutId="dock-dot"
+                      className="absolute -bottom-2 w-1.5 h-1.5 bg-primary rounded-full shadow-glow-primary"
+                    />
+                  )}
                 </button>
               );
             })}
           </div>
 
-          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-40 h-2 bg-foreground/10 dark:bg-white/10 rounded-full" />
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-48 h-2.5 bg-foreground/20 dark:bg-white/20 rounded-full" />
         </div>
       </motion.div>
 
-      {/* Nebula Particles */}
-      {[...Array(24)].map((_, i) => (
+      {/* Cinematic Pixel Nebula (STABLE) */}
+      {pixelStats.map((p, i) => (
         <motion.div
-          key={`pixel-nebula-${i}`}
+          key={`pixel-nebula-stable-${i}`}
           animate={{
-            y: [-100, 100, -100],
-            x: [-100, 100, -100],
-            opacity: [0.1, 0.4, 0.1],
-            scale: [0.5, 1.5, 0.5],
+            y: [0, p.distY, 0],
+            x: [0, p.distX, 0],
+            opacity: [0.05, 0.3, 0.05],
+            scale: [0.3, 1.8, 0.3],
           }}
           transition={{
-            duration: 10 + Math.random() * 20,
+            duration: p.duration,
             repeat: Infinity,
-            delay: i * 0.3,
+            delay: p.delay,
           }}
-          className="absolute w-1.5 h-1.5 bg-primary/40 blur-[3px] rounded-full -z-10"
+          className="absolute w-2 h-2 bg-primary/50 blur-xs rounded-full -z-10 will-change-transform"
           style={{
-            top: `${Math.random() * 100}%`,
-            left: `${Math.random() * 100}%`,
+            top: p.top,
+            left: p.left,
           }}
         />
       ))}
+
+      {/* Absolute Peripheral HUD Labels */}
+      <div className="absolute bottom-10 left-10 pointer-events-none opacity-20">
+        <div className="flex flex-col gap-2">
+          <span className="text-[10px] font-black uppercase tracking-[0.5em] text-primary">
+            Spatial_Link_A1
+          </span>
+          <div className="w-16 h-1 bg-primary" />
+        </div>
+      </div>
     </div>
   );
 }

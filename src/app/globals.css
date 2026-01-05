@@ -15,6 +15,7 @@
   --animate-scan: scan 8s linear infinite;
   --animate-blob: blob 7s infinite;
   --animate-orbit: orbit 20s linear infinite;
+  --animate-shimmer: shimmer 3s linear infinite;
 
   @keyframes float {
     0%,
@@ -45,16 +46,16 @@
   }
   @keyframes blob {
     0% {
-      transform: translate(0px, 0px) scale(1);
+      transform: translate(0px, 0px) scale(1) rotate(0deg);
     }
     33% {
-      transform: translate(30px, -50px) scale(1.1);
+      transform: translate(30px, -50px) scale(1.1) rotate(10deg);
     }
     66% {
-      transform: translate(-20px, 20px) scale(0.9);
+      transform: translate(-20px, 20px) scale(0.9) rotate(-10deg);
     }
     100% {
-      transform: translate(0px, 0px) scale(1);
+      transform: translate(0px, 0px) scale(1) rotate(0deg);
     }
   }
   @keyframes orbit {
@@ -63,6 +64,14 @@
     }
     to {
       transform: rotate(360deg) translateX(100px) rotate(-360deg);
+    }
+  }
+  @keyframes shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
     }
   }
 }
@@ -78,6 +87,8 @@
   --selection-text: #ffffff;
   --scanline-color: rgba(0, 0, 0, 0.03);
   --grid-color: rgba(59, 130, 246, 0.05);
+  --reflection: rgba(255, 255, 255, 0.1);
+  --shadow-color: rgba(0, 0, 0, 0.1);
 }
 
 /* Dark Mode */
@@ -89,6 +100,8 @@
   --text-muted: #94a3b8;
   --scanline-color: rgba(59, 130, 246, 0.15);
   --grid-color: rgba(59, 130, 246, 0.08);
+  --reflection: rgba(59, 130, 246, 0.05);
+  --shadow-color: rgba(0, 0, 0, 0.5);
 }
 
 ::selection {
@@ -111,7 +124,7 @@
     transition: background-color 1s ease, color 0.5s ease;
   }
 
-  /* Cinematic Film Grain */
+  /* Cinematic Film Grain - Enhanced */
   body::before {
     content: "";
     position: fixed;
@@ -120,28 +133,38 @@
     width: 100%;
     height: 100%;
     background-image: url("https://grainy-gradients.vercel.app/noise.svg");
-    opacity: 0.025;
+    opacity: 0.04;
     pointer-events: none;
-    z-index: 9999;
+    z-index: 10000;
+    mix-blend-mode: soft-light;
   }
 
-  /* Cinematic Scanner Line */
+  /* Cinematic Vertical Scanline Marker */
   body::after {
     content: "";
     position: fixed;
     top: 0;
     left: 0;
-    width: 100%;
-    height: 2px;
+    width: 2px;
+    height: 100%;
     background: linear-gradient(
-      90deg,
+      180deg,
       transparent,
       var(--scanline-color),
       transparent
     );
     z-index: 9998;
     pointer-events: none;
-    animation: scan 15s linear infinite;
+    animation: scan-horizontal 12s linear infinite;
+  }
+}
+
+@keyframes scan-horizontal {
+  0% {
+    transform: translateX(-10vw);
+  }
+  100% {
+    transform: translateX(110vw);
   }
 }
 
@@ -166,12 +189,33 @@
   .shadow-glow-primary {
     filter: drop-shadow(0 0 15px rgba(59, 130, 246, 0.4));
   }
+  .shadow-glow-accent {
+    filter: drop-shadow(0 0 15px rgba(139, 92, 246, 0.4));
+  }
+
+  .text-glow-primary {
+    @apply text-primary;
+    text-shadow: 0 0 20px rgba(59, 130, 246, 0.6);
+  }
+
+  .focus-light {
+    /* Using a softer gradient instead of heavy blur filter for better performance */
+    background: radial-gradient(
+      circle at 50% 50%,
+      rgba(59, 130, 246, 0.12) 0%,
+      rgba(59, 130, 246, 0.05) 40%,
+      transparent 75%
+    );
+  }
 
   .mix-blend-overlay {
     mix-blend-mode: overlay;
   }
   .mix-blend-screen {
     mix-blend-mode: screen;
+  }
+  .mix-blend-plus-lighter {
+    mix-blend-mode: plus-lighter;
   }
 }
 
@@ -180,6 +224,8 @@
     background: var(--card);
     backdrop-filter: blur(30px) saturate(180%);
     border: 1px solid var(--card-border);
+    transform: translateZ(0);
+    backface-visibility: hidden;
   }
 
   .glass-card {
@@ -187,14 +233,23 @@
     background: var(--card);
     backdrop-filter: blur(40px) saturate(220%);
     border: 1px solid var(--card-border);
+    box-shadow: 0 40px 100px -20px var(--shadow-color);
+    transform: translateZ(0);
+    backface-visibility: hidden;
   }
 
+  /* Xịn x100 Button */
   .btn-cinematic {
-    @apply relative overflow-hidden text-white px-12 py-6 rounded-[24px] font-black flex items-center justify-center gap-6 transition-all duration-500 shadow-2xl active:scale-95 uppercase tracking-[0.2em] text-sm;
+    @apply relative overflow-hidden text-white px-12 py-6 rounded-[24px] font-black flex items-center justify-center gap-6 shadow-2xl active:scale-95 uppercase tracking-[0.2em] text-sm;
     background: linear-gradient(90deg, #1e40af, #3b82f6, #8b5cf6, #1e40af);
     background-size: 300% 100%;
     animation: gradient-move 6s linear infinite;
-    box-shadow: 0 20px 40px -10px rgba(59, 130, 246, 0.5);
+    box-shadow: 0 20px 40px -10px rgba(59, 130, 246, 0.5),
+      0 0 20px rgba(59, 130, 246, 0.2);
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 0.5s ease-out, opacity 0.5s ease;
+    transform: translateZ(0);
+    backface-visibility: hidden;
   }
 
   @keyframes gradient-move {
@@ -209,6 +264,7 @@
   .text-glow {
     @apply bg-clip-text text-transparent bg-linear-to-r from-blue-500 via-purple-500 to-blue-400 bg-size-[200%_auto];
     animation: text-gradient 10s linear infinite;
+    filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.3));
   }
 
   @keyframes text-gradient {
@@ -224,5 +280,21 @@
       var(--color-primary),
       var(--color-accent)
     );
+    transform-origin: center;
+  }
+
+  /* Cinematic Light Leak Overlay */
+  .light-leak {
+    @apply absolute inset-0 -z-5 pointer-events-none opacity-30 mix-blend-plus-lighter;
+    background: radial-gradient(
+        circle at 0% 0%,
+        rgba(59, 130, 246, 0.1),
+        transparent 50%
+      ),
+      radial-gradient(
+        circle at 100% 100%,
+        rgba(139, 92, 246, 0.1),
+        transparent 50%
+      );
   }
 }

@@ -6,23 +6,25 @@ import {
   useTransform,
   AnimatePresence,
   useSpring,
+  useMotionValue,
 } from "framer-motion";
 import {
   Sparkles,
   ArrowRight,
   Play,
-  Box,
   Zap,
-  Cpu,
-  Orbit,
-  Terminal,
-  Command,
   Activity,
+  Orbit,
+  Command,
   Layers,
   MousePointer2,
+  BoxSelect,
+  Eye,
+  Terminal,
+  Radiation,
 } from "lucide-react";
 import MobileMockup from "@/components/mockup/MobileMockup";
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useMemo } from "react";
 
 interface HeroProps {
   t: any;
@@ -42,234 +44,358 @@ export default function Hero({
   lang,
   scrollToSection,
 }: HeroProps) {
-  const containerRef = useRef(null);
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+
+  // Mouse tilt values (MotionValues do NOT trigger re-renders)
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
 
   useEffect(() => {
-    setIsLoaded(true);
+    setMounted(true);
     const handleMouse = (e: MouseEvent) => {
-      setMousePos({ x: e.clientX, y: e.clientY });
+      // Calculate normalized mouse position (-1 to 1)
+      // directly updating MotionValues for GPU-only updates
+      mouseX.set((e.clientX / window.innerWidth) * 2 - 1);
+      mouseY.set((e.clientY / window.innerHeight) * 2 - 1);
     };
     window.addEventListener("mousemove", handleMouse);
     return () => window.removeEventListener("mousemove", handleMouse);
-  }, []);
+  }, [mouseX, mouseY]);
 
+  // FIX: Hydration safe useScroll
   const { scrollYProgress } = useScroll({
-    target: containerRef,
+    target: mounted ? containerRef : undefined,
     offset: ["start start", "end start"],
   });
 
-  const springConfig = { stiffness: 100, damping: 30 };
+  const springConfig = { stiffness: 100, damping: 30, restDelta: 0.001 };
   const heroY = useSpring(
-    useTransform(scrollYProgress, [0, 1], [0, 200]),
+    useTransform(scrollYProgress, [0, 1], [0, 400]),
     springConfig
   );
-  const heroOpacity = useTransform(scrollYProgress, [0, 0.45], [1, 0]);
+  const heroOpacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
   const mockupScale = useSpring(
-    useTransform(scrollYProgress, [0, 1], [1, 1.4]),
+    useTransform(scrollYProgress, [0, 1], [1, 1.6]),
     springConfig
   );
   const mockupRotate = useSpring(
-    useTransform(scrollYProgress, [0, 1], [0, 20]),
+    useTransform(scrollYProgress, [0, 1], [0, 45]),
     springConfig
   );
-  const bgTextX = useTransform(scrollYProgress, [0, 1], [0, -800]);
+  const bgTextX = useTransform(scrollYProgress, [0, 1], [0, -1200]);
 
-  // Magnetic Mouse Follow for Background Text
-  const textX = useSpring(
-    (mousePos.x - (typeof window !== "undefined" ? window.innerWidth / 2 : 0)) *
-      0.05,
+  // Stage Tilt - Ultra Cinematic
+  const tiltX = useSpring(useTransform(mouseY, [-1, 1], [5, -5]), springConfig);
+  const tiltY = useSpring(useTransform(mouseX, [-1, 1], [-5, 5]), springConfig);
+
+  // Background Text Follow
+  const textXFollow = useSpring(
+    useTransform(mouseX, [-1, 1], [-30, 30]),
     springConfig
   );
-  const textY = useSpring(
-    (mousePos.y -
-      (typeof window !== "undefined" ? window.innerHeight / 2 : 0)) *
-      0.05,
+  const textYFollow = useSpring(
+    useTransform(mouseY, [-1, 1], [-30, 30]),
     springConfig
+  );
+
+  // STABLE NEBULA DATA for background
+  const nebulaParticles = useMemo(
+    () =>
+      Array.from({ length: 3 }).map((_, i) => ({
+        top: `${i * 30}%`,
+        left: `${(i % 2) * 40}%`,
+        duration: 20 + i * 10,
+        color: i === 0 ? "var(--color-primary)" : "var(--color-accent)",
+      })),
+    []
   );
 
   return (
     <section
       ref={containerRef}
       id="hero"
-      className="relative min-h-[200vh] pt-48 pb-20 px-6 overflow-hidden flex flex-col items-center"
+      className="relative min-h-[250vh] pt-60 pb-40 px-8 overflow-hidden flex flex-col items-center perspective-3000"
     >
-      {/* 1. Cinematic Hyper-Space Layer */}
-      <div className="absolute inset-0 -z-10 pointer-events-none">
-        {/* Morphing Background Blobs */}
-        <div className="absolute top-1/4 left-1/4 w-[600px] h-[600px] morphing-blob mix-blend-screen dark:mix-blend-overlay" />
-        <div
-          className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] morphing-blob animation-delay-4000 mix-blend-screen dark:mix-blend-overlay"
-          style={{ background: "var(--color-accent)" }}
-        />
+      {/* 1. LAYER ONE: ARCHITECTURAL DEPTH */}
+      <div className="absolute inset-0 -z-10 pointer-events-none overflow-hidden select-none">
+        {/* Cinematic Spotlight (GPU Optimized) */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-[radial-gradient(circle_at_50%_0%,var(--color-primary),transparent_70%)] opacity-20 transform-gpu backface-hidden" />
 
-        {/* Massive Kinetic Background Text */}
+        {/* Light Leak Overlay */}
+        <div className="absolute inset-0 focus-light opacity-40 transform-gpu backface-hidden" />
+
+        {/* Vertical Architectural Text (Stabilized) */}
         <motion.div
-          style={{ x: bgTextX, y: textY }}
-          className="absolute top-1/3 left-0 text-[500px] font-black opacity-[0.03] dark:opacity-[0.01] text-foreground whitespace-nowrap leading-none select-none italic tracking-tighter"
+          style={{ y: useTransform(scrollYProgress, [0, 1], [0, -500]) }}
+          className="absolute left-10 top-20 h-full w-20 flex flex-col items-center gap-20 opacity-10 will-change-transform transform-gpu"
         >
-          LOKITO GEN-ALPHA REVOLUTION 2026
+          <span className="text-[12px] font-black uppercase tracking-[2em] rotate-180 [writing-mode:vertical-lr] text-primary whitespace-nowrap">
+            CORE_NEURAL_REVOLUTION_2026
+          </span>
+          <div className="flex-1 w-px bg-linear-to-b from-primary via-primary/50 to-transparent" />
         </motion.div>
 
-        {/* Perspective Grid with Warp Effect */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,var(--grid-color)_1px,transparent_1px),linear-gradient(to_bottom,var(--grid-color)_1px,transparent_1px)] bg-size-[120px_120px] mask-[radial-gradient(ellipse_80%_80%_at_50%_0%,#000_60%,transparent_100%)] opacity-30" />
+        <motion.div
+          style={{ y: useTransform(scrollYProgress, [0, 1], [0, 500]) }}
+          className="absolute right-10 top-20 h-full w-20 flex flex-col items-center gap-20 opacity-10 will-change-transform transform-gpu"
+        >
+          <div className="flex-1 w-px bg-linear-to-b from-transparent via-primary/50 to-primary" />
+          <span className="text-[12px] font-black uppercase tracking-[2em] [writing-mode:vertical-lr] text-primary whitespace-nowrap">
+            SYSTEM_BOOT_SEQUENCE_V4
+          </span>
+        </motion.div>
+
+        {/* Warp-Speed Grid - Simplified Masking for performance */}
+        <div className="absolute inset-0 overflow-hidden transform-gpu">
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,var(--grid-color)_1px,transparent_1px),linear-gradient(to_bottom,var(--grid-color)_1px,transparent_1px)] bg-size-[180px_180px] opacity-30" />
+          {/* Radial mask overlay (More performant than CSS mask) */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_100%_100%_at_50%_40%,transparent_30%,var(--background)_100%)] opacity-80" />
+        </div>
+
+        {/* Ambient Nebula Particles (Memoized and GPU forced) */}
+        <div className="absolute inset-0 transform-gpu">
+          {nebulaParticles.map((p, i) => (
+            <motion.div
+              key={`nebula-hero-stable-${i}`}
+              animate={{
+                scale: [1, 1.2, 1],
+                opacity: [0.1, 0.2, 0.1],
+                rotate: [0, 45, 0],
+              }}
+              transition={{
+                duration: p.duration,
+                repeat: Infinity,
+                ease: "linear",
+              }}
+              className="absolute w-[800px] h-[800px] blur-[220px] rounded-full pointer-events-none will-change-[transform,opacity]"
+              style={{
+                background: p.color,
+                top: p.top,
+                left: p.left,
+                mixBlendMode: "screen",
+              }}
+            />
+          ))}
+        </div>
       </div>
 
+      {/* 2. LAYER TWO: KINETIC 3D STAGE */}
       <motion.div
-        style={{ y: heroY, opacity: heroOpacity }}
-        className="max-w-[1600px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 items-center sticky top-48 z-10"
+        style={{
+          rotateX: tiltX,
+          rotateY: tiltY,
+          transformStyle: "preserve-3d",
+        }}
+        className="max-w-[1800px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-20 items-center sticky top-48 z-10 will-change-transform"
       >
-        {/* TEXT CONTENT - Left Side */}
-        <div className="lg:col-span-7 space-y-20 preserve-3d">
+        <div className="lg:col-span-12 grid grid-cols-1 lg:grid-cols-12 gap-20 items-center w-full">
+          {/* TEXT CONTENT COLUMN */}
           <motion.div
-            initial={{ opacity: 0, x: -100 }}
-            animate={{ opacity: isLoaded ? 1 : 0, x: 0 }}
-            className="flex items-center gap-10"
+            style={{ opacity: heroOpacity }}
+            className="lg:col-span-7 space-y-16 preserve-3d will-change-[opacity,transform]"
           >
-            <div className="px-10 py-4 rounded-3xl glass border-primary/40 text-primary font-black text-xs uppercase tracking-[0.8em] shadow-glow-primary flex items-center gap-5">
-              <Orbit size={20} className="animate-spin-slow" />
-              {t.hero.tag}
-            </div>
-            <div className="hidden xl:flex items-center gap-4 text-[11px] font-black opacity-30 uppercase tracking-[0.4em]">
-              <Activity size={14} /> System Active
-              <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse ml-2" />
-            </div>
-          </motion.div>
-
-          <div className="space-y-4">
-            <motion.h1 className="text-[100px] md:text-[200px] font-black font-heading leading-[0.65] tracking-tighter italic perspective-3000">
-              <motion.span
-                initial={{ opacity: 0, y: 100, rotateX: 90 }}
-                animate={{ opacity: isLoaded ? 1 : 0, y: 0, rotateX: 0 }}
-                transition={{ duration: 1.5, type: "spring", bounce: 0.3 }}
-                className="block hover:rotate-y-12 transition-transform origin-left"
-              >
-                NEURAL
-              </motion.span>
-              <motion.span
-                initial={{ opacity: 0, y: 100, rotateX: 90 }}
-                animate={{ opacity: isLoaded ? 1 : 0, y: 0, rotateX: 0 }}
-                transition={{
-                  duration: 1.5,
-                  delay: 0.2,
-                  type: "spring",
-                  bounce: 0.3,
-                }}
-                className="text-glow block hover:-rotate-y-12 transition-transform origin-left"
-              >
-                ENGINE
-              </motion.span>
-            </motion.h1>
-          </div>
-
-          <motion.p
-            initial={{ opacity: 0, x: -50 }}
-            animate={{ opacity: isLoaded ? 1 : 0, x: 0 }}
-            transition={{ delay: 0.8 }}
-            className="text-4xl text-foreground/80 font-bold leading-[1.1] max-w-2xl border-l-[20px] border-primary pl-16 italic tracking-tight"
-          >
-            {t.hero.desc}
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: isLoaded ? 1 : 0, y: 0 }}
-            transition={{ delay: 1.2 }}
-            className="flex flex-wrap gap-12"
-          >
-            <motion.button
-              whileHover={{ scale: 1.05, translateY: -5 }}
-              onClick={(e) => scrollToSection(e, "#download")}
-              className="btn-cinematic h-32 px-24 text-3xl group cursor-none"
+            <motion.div
+              initial={{ opacity: 0, x: -150 }}
+              animate={{ opacity: mounted ? 1 : 0, x: 0 }}
+              className="flex items-center gap-12"
             >
-              {t.hero.cta}
-              <div className="w-14 h-14 rounded-3xl bg-white/20 flex items-center justify-center group-hover:bg-white group-hover:text-primary transition-all ml-8">
-                <ArrowRight size={32} />
-              </div>
-            </motion.button>
-            <motion.button
-              whileHover={{ scale: 1.05, translateY: -5 }}
-              onClick={(e) => scrollToSection(e, "#features")}
-              className="glass h-32 px-14 rounded-[40px] font-black text-3xl hover:bg-foreground hover:text-background transition-all cursor-none flex items-center gap-8 border-[6px] border-primary/20 group overflow-hidden"
-            >
-              <div className="p-5 bg-primary/20 rounded-3xl group-hover:bg-primary group-hover:text-white transition-all">
-                <Play size={32} fill="currentColor" />
-              </div>
-              Boot up
-            </motion.button>
-          </motion.div>
-
-          {/* Epic Scientific HUD */}
-          <div className="grid grid-cols-3 gap-16 pt-20 border-t-4 border-foreground/5">
-            {[
-              {
-                icon: Activity,
-                label: "Core stability",
-                val: "99.9%",
-                color: "text-blue-500",
-              },
-              {
-                icon: Zap,
-                label: "Neural Speed",
-                val: "0.01MS",
-                color: "text-purple-500",
-              },
-              {
-                icon: Layers,
-                label: "Render Engine",
-                val: "v10.0",
-                color: "text-accent",
-              },
-            ].map((hud, i) => (
-              <div key={i} className="flex flex-col gap-5 group">
-                <div className="flex items-center gap-4 opacity-40">
-                  <hud.icon size={24} className={hud.color} />
-                  <span className="text-xs font-black uppercase tracking-[0.5em]">
-                    {hud.label}
-                  </span>
-                </div>
-                <span className="text-4xl font-black font-heading tracking-tighter group-hover:translate-x-4 transition-transform origin-left">
-                  {hud.val}
+              <div className="px-10 py-4 rounded-[28px] glass border-primary/40 text-primary font-black text-xs uppercase tracking-[0.8em] shadow-glow-primary flex items-center gap-6 group overflow-hidden relative">
+                <Orbit
+                  size={20}
+                  className="animate-spin-slow group-hover:scale-150 transition-transform"
+                />
+                <span className="relative z-10">
+                  THE_NEURAL_CHRONICLES_v2.0
                 </span>
               </div>
-            ))}
+            </motion.div>
+
+            {/* MASSIVE TITLES */}
+            <motion.h1
+              initial={{ opacity: 0, x: -100 }}
+              animate={{ opacity: 1, x: 0 }}
+              className="text-[120px] md:text-[200px] font-black font-heading leading-[0.85] -tracking-widest italic relative z-10"
+            >
+              <span className="block hover:text-glow-primary transition-all duration-700">
+                NEURAL
+              </span>
+              <span className="text-glow-primary block translate-x-20 hover:scale-105 transition-all duration-700 origin-left">
+                ENGINE
+              </span>
+            </motion.h1>
+
+            <motion.div
+              initial={{ opacity: 0, y: 50 }}
+              animate={{ opacity: mounted ? 1 : 0, y: 0 }}
+              transition={{ delay: 1, type: "spring" }}
+              className="relative"
+            >
+              <div className="absolute left-0 top-0 w-2 h-full bg-linear-to-b from-primary via-primary/50 to-transparent rounded-full shadow-glow-primary" />
+              <p className="text-4xl md:text-5xl text-foreground font-black leading-none max-w-4xl pl-20 italic -tracking-tighter uppercase opacity-80">
+                {t.hero.desc}
+              </p>
+            </motion.div>
+
+            {/* EPIC BUTTONS (Refined Glass-on-Glass) */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: mounted ? 1 : 0, scale: 1 }}
+              transition={{ delay: 1.4, type: "spring" }}
+              className="flex flex-wrap gap-14"
+            >
+              <motion.button
+                whileHover={{
+                  scale: 1.05,
+                  translateY: -10,
+                  boxShadow: "0 40px 100px -20px rgba(59, 130, 246, 0.4)",
+                }}
+                whileTap={{ scale: 0.95 }}
+                onClick={(e) => scrollToSection(e, "#download")}
+                className="btn-cinematic h-36 px-24 text-3xl group cursor-none border-2 border-primary/40 relative overflow-hidden transform-gpu backface-hidden"
+              >
+                <div className="absolute inset-0 bg-primary opacity-0 group-hover:opacity-10 transition-opacity" />
+                <Zap size={32} className="group-hover:text-glow-primary" />
+                {t.hero.cta}
+                <ArrowRight
+                  size={32}
+                  className="ml-8 group-hover:translate-x-4 transition-transform"
+                />
+              </motion.button>
+
+              <motion.button
+                whileHover={{ scale: 1.05, translateY: -10 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={(e) => scrollToSection(e, "#features")}
+                className="glass h-36 px-20 rounded-full font-black text-3xl border-primary/20 hover:border-primary transition-all flex items-center gap-8 group transform-gpu backface-hidden"
+              >
+                <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center group-hover:bg-primary transition-all">
+                  <Play size={24} fill="currentColor" />
+                </div>
+                <span className="tracking-[0.4em]">INIT_OS</span>
+              </motion.button>
+            </motion.div>
+
+            {/* Xịn x100 HUD Grid */}
+            <div className="grid grid-cols-3 gap-20 pt-32 border-t-8 border-foreground/5 relative overflow-hidden">
+              <div className="absolute inset-0 bg-linear-to-r from-primary/5 via-transparent to-transparent -translate-x-full animate-shimmer" />
+              {[
+                {
+                  icon: Activity,
+                  label: "Neural stability",
+                  val: "99.9%",
+                  color: "text-blue-500",
+                  sub: "CORE_01_OPTIMIZED",
+                },
+                {
+                  icon: Command,
+                  label: "Logic speed",
+                  val: "0.001MS",
+                  color: "text-purple-500",
+                  sub: "KERNEL_REALTIME",
+                },
+                {
+                  icon: Layers,
+                  label: "Spatial Depth",
+                  val: "v2026",
+                  color: "text-accent",
+                  sub: "Z_AXIS_LOCKED",
+                },
+              ].map((hud, i) => (
+                <div
+                  key={i}
+                  className="flex flex-col gap-6 group cursor-default"
+                >
+                  <div className="flex items-center gap-6 opacity-30 group-hover:opacity-100 transition-opacity">
+                    <div
+                      className={`p-3 rounded-xl bg-foreground/5 ${hud.color}`}
+                    >
+                      <hud.icon size={28} />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-xs font-black uppercase tracking-[0.4em]">
+                        {hud.label}
+                      </span>
+                      <span className="text-[10px] font-bold opacity-50">
+                        {hud.sub}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="text-6xl font-black font-heading tracking-[-0.05em] group-hover:text-primary transition-colors group-hover:translate-x-4 duration-500 origin-left italic">
+                    {hud.val}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+          {/* MOCKUP CONTAINER - Right Side High Impact */}
+          <div className="lg:col-span-1" /> {/* Spacer */}
+          <div className="lg:col-span-4 relative flex justify-center">
+            <motion.div
+              style={{
+                scale: mockupScale,
+                rotate: mockupRotate,
+                z: 200,
+                opacity: heroOpacity,
+              }}
+              className="relative z-10 will-change-[opacity,transform,scale] backface-hidden"
+            >
+              {/* Massive Volumetric Pulse (Enhanced) */}
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[200%] h-[200%] bg-primary/20 blur-[300px] -z-10 animate-pulse rounded-full mix-blend-plus-lighter" />
+              <motion.div
+                animate={{ rotate: 360 }}
+                transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
+                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[150%] h-[150%] border-20 border-dashed border-primary/10 rounded-full -z-10"
+              />
+
+              <MobileMockup
+                activeTab={activeTab}
+                setActiveTab={setActiveTab}
+                lang={lang}
+                mouseX={mouseX}
+                mouseY={mouseY}
+              />
+
+              {/* Cinematic stage floor reflection */}
+              <div className="absolute -bottom-20 left-1/2 -translate-x-1/2 w-[120%] h-40 bg-linear-to-t from-primary/10 to-transparent blur-3xl opacity-50 -rotate-x-90" />
+            </motion.div>
           </div>
         </div>
-
-        {/* MOCKUP CONTAINER - Right Side */}
-        <div className="lg:col-span-5 relative flex justify-center perspective-3000">
-          <motion.div
-            style={{ scale: mockupScale, rotate: mockupRotate }}
-            className="relative z-10"
-          >
-            {/* Massive Cinematic Volumetric Pulse */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[160%] h-[160%] bg-primary/30 blur-[250px] -z-10 animate-pulse rounded-full mix-blend-screen" />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] border-4 border-dashed border-primary/20 animate-spin-slow rounded-full -z-10" />
-
-            <MobileMockup
-              activeTab={activeTab}
-              setActiveTab={setActiveTab}
-              lang={lang}
-            />
-          </motion.div>
-        </div>
       </motion.div>
 
-      {/* Scroll Journey HUD */}
+      {/* 3. LAYER THREE: SCROLL HUD OVERLAY */}
       <motion.div
-        animate={{ y: [0, 20, 0] }}
-        transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute bottom-16 left-1/2 -translate-x-1/2 flex flex-col items-center gap-8 opacity-40"
+        animate={{ y: [0, 30, 0], opacity: [0.3, 0.6, 0.3] }}
+        transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+        className="absolute bottom-20 left-1/2 -translate-x-1/2 flex flex-col items-center gap-10"
       >
-        <div className="h-40 w-px bg-linear-to-b from-primary via-primary to-transparent" />
-        <div className="flex flex-col items-center gap-2">
-          <MousePointer2 className="text-primary animate-bounce" size={32} />
-          <span className="text-sm font-black uppercase tracking-[1em] text-primary">
-            Initialize Journey
-          </span>
+        <div className="h-60 w-px bg-linear-to-b from-primary via-primary to-transparent" />
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-16 h-16 rounded-full border-2 border-primary/40 flex items-center justify-center animate-bounce">
+            <MousePointer2 className="text-primary" size={32} />
+          </div>
+          <div className="flex flex-col items-center">
+            <span className="text-sm font-black uppercase tracking-[1.5em] text-primary ml-[1.5em] text-glow">
+              Initiate_Descent
+            </span>
+            <span className="text-[10px] font-black opacity-20 uppercase tracking-[0.5em] mt-2">
+              Neural_Link_Stable
+            </span>
+          </div>
         </div>
       </motion.div>
+
+      {/* Corner Data Tags */}
+      <div className="absolute top-20 right-20 flex flex-col items-end opacity-10 gap-2">
+        <span className="text-[10px] font-black uppercase tracking-widest">
+          LOKITO_TECH_SPEC_v2026.4
+        </span>
+        <div className="flex gap-1">
+          {[...Array(5)].map((_, i) => (
+            <div key={i} className="w-8 h-1 bg-primary" />
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

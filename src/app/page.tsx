@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion, useScroll, useSpring, useTransform } from "framer-motion";
+import { motion, useSpring, useTransform } from "framer-motion";
 import Navbar from "@/components/sections/Navbar";
 import Hero from "@/components/sections/Hero";
 import Features from "@/components/sections/Features";
@@ -197,7 +197,7 @@ export default function Home() {
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ duration: 1 }}
-          className="w-20 h-20 bg-primary rounded-3xl flex items-center justify-center font-black text-white text-4xl"
+          className="w-20 h-20 bg-primary rounded-3xl flex items-center justify-center font-black text-white text-4xl shadow-glow-primary"
         >
           L
         </motion.div>

@@ -100,7 +100,7 @@ export default function Navbar({ lang, setLang, t }: NavbarProps) {
           </Link>
 
           {/* 2. Desktop Navigation Center */}
-          <div className="hidden lg:flex items-center gap-4 glass p-2 rounded-[32px] border-primary/20 bg-foreground/[0.03] dark:bg-white/[0.03]">
+          <div className="hidden lg:flex items-center gap-4 glass p-2 rounded-[32px] border-primary/20 bg-foreground/3 dark:bg-white/3">
             {navLinks.map((link) => (
               <Link
                 key={link.section}
@@ -144,7 +144,7 @@ export default function Navbar({ lang, setLang, t }: NavbarProps) {
               <span className="font-black text-xs tracking-widest">
                 {t.nav.download}
               </span>
-              <div className="absolute inset-0 bg-white/10 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
+              <div className="absolute inset-0 bg-white/10 -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
             </button>
 
             {/* Mobile Menu Trigger */}
@@ -158,7 +158,7 @@ export default function Navbar({ lang, setLang, t }: NavbarProps) {
         </div>
 
         {/* Cinematic Scroll Indicator (Subtle) */}
-        <div className="absolute bottom-0 left-0 w-full h-[1px] bg-linear-to-r from-transparent via-primary/30 to-transparent" />
+        <div className="absolute bottom-0 left-0 w-full h-px bg-linear-to-r from-transparent via-primary/30 to-transparent" />
       </nav>
 
       {/* 4. Full-Screen Mobile Menu Overlay */}
@@ -168,7 +168,7 @@ export default function Navbar({ lang, setLang, t }: NavbarProps) {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 1.05 }}
-            className="fixed inset-0 z-90 bg-background/95 backdrop-blur-[40px] pt-40 px-10 flex flex-col gap-12 lg:hidden"
+            className="fixed inset-0 z-90 bg-background/95 backdrop-blur-2xl pt-40 px-10 flex flex-col gap-12 lg:hidden"
           >
             {/* Animated Background Text for Menu */}
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[150px] font-black opacity-[0.03] select-none pointer-events-none italic">

@@ -41,7 +41,7 @@ export default function Footer() {
           transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
           className="absolute top-[-20%] left-[-10%] opacity-10"
         >
-          <div className="w-[1000px] h-[1000px] border-[40px] border-primary/10 rounded-full" />
+          <div className="w-[1000px] h-[1000px] border-40 border-primary/10 rounded-full" />
         </motion.div>
       </div>
 
@@ -62,13 +62,13 @@ export default function Footer() {
                 </span>
               </div>
             </Link>
-            <p className="text-4xl font-bold leading-tight text-text-muted italic border-l-[12px] border-primary pl-16 opacity-80">
+            <p className="text-4xl font-bold leading-tight text-text-muted italic border-l-12 border-primary pl-16 opacity-80">
               "We architecturalize the next aesthetic era of social interaction,
               empowering every connection."
             </p>
           </div>
 
-          <div className="flex gap-10 opacity-20 hidden xl:flex">
+          <div className="hidden xl:flex gap-10 opacity-20">
             <div className="flex flex-col items-center gap-4">
               <div className="w-1 h-20 bg-linear-to-b from-primary to-transparent" />
               <span className="text-[10px] font-black uppercase tracking-[0.5em] [writing-mode:vertical-lr]">

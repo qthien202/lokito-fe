@@ -1,9 +1,10 @@
 "use client";
 
-import { motion, useScroll, useSpring } from "framer-motion";
+import { motion, useScroll, useSpring, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
 
 export default function ScrollHUD() {
+  const [mounted, setMounted] = useState(false);
   const { scrollYProgress } = useScroll();
   const scaleY = useSpring(scrollYProgress, {
     stiffness: 100,
@@ -14,9 +15,11 @@ export default function ScrollHUD() {
   const [activeSection, setActiveSection] = useState("hero");
 
   useEffect(() => {
+    setMounted(true);
     const handleScroll = () => {
       const sections = ["hero", "features", "ecosystem", "tech", "download"];
-      for (const section of sections.reverse()) {
+      const reversedSections = [...sections].reverse();
+      for (const section of reversedSections) {
         const el = document.getElementById(section);
         if (el && el.getBoundingClientRect().top < window.innerHeight / 2) {
           setActiveSection(section);
@@ -35,6 +38,8 @@ export default function ScrollHUD() {
     { id: "tech", label: "04" },
     { id: "download", label: "05" },
   ];
+
+  if (!mounted) return null;
 
   return (
     <div className="fixed right-12 top-1/2 -translate-y-1/2 z-100 hidden xl:flex flex-col items-center gap-10">
